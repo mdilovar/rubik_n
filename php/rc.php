@@ -88,6 +88,15 @@
 	    <script src="../js/lib/Detector.js"></script>
 		<script src="../js/lib/OrbitControls.js"></script>
 		<script src="../js/lib/TrackballControls.js"></script>
+
+		<!-- Refactored utilities - load first -->
+		<script src="../js/config.js"></script>
+		<script src="../js/colorSystem.js"></script>
+		<script src="../js/validationHelpers.js"></script>
+		<script src="../js/cubieFactory.js"></script>
+		<script src="../js/rotationAnimation.js"></script>
+
+		<!-- Core game files -->
 		<script src="../js/ajax.js"></script>
 		<script src="../js/login.js"></script>
 		<script src="../js/game.js"></script>

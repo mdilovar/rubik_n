@@ -3,12 +3,12 @@
 */
 "use strict";
 /*
-global colors, AXIS colors_normal_order
+global colors, AXIS colors_normal_order ValidationHelpers
 */
 function CubeLayer(faceCubies, axis, sliceNumber, memArr) {
     this.cubiesPerAxis = Math.sqrt(faceCubies.length);
     if (this.cubiesPerAxis % 1 !== 0) {
-        throw ('the facecubies array length must be a square of two.');
+        throw new Error('the facecubies array length must be a square of two.');
     }
     this.memArr = memArr;
     this.axis = axis;
@@ -17,9 +17,10 @@ function CubeLayer(faceCubies, axis, sliceNumber, memArr) {
     this.layer = sliceNumber;
     this.isFaceLayer = (sliceNumber !== 0 && sliceNumber !== this.cubiesPerAxis - 1) ? false : true;
     if (sliceNumber !== 0) sliceNumber = 1; // can only be front/back, left/right, etc
-    var nearfar = 1 - sliceNumber; // swapping the near and the far //throw ('this is not a face layer');
+    var nearfar = 1 - sliceNumber; // swapping the near and the far
+
     this.isLayerUniform = function isLayerUniform() { // checks is cubies are in the righ layer regardless of their orientation
-        if (!this.isFaceLayer) throw ('this is not a face layer');
+        ValidationHelpers.checkFaceLayer.call(this, 'isLayerUniform');
         for (var c = 0; c < colors.length; c++) {
             for (var i = 0; i < this.cubies.length; i++) {
                 if (!this.cubies[i].userData.has_color[colors[c]]) break;
@@ -32,13 +33,13 @@ function CubeLayer(faceCubies, axis, sliceNumber, memArr) {
         return false;
     };
     this.getFaceColor = function getFaceColor() { // may return the face color even if the cubies are in the wrong orientation.
-        if (!this.isFaceLayer) throw ('this is not a face layer');
+        ValidationHelpers.checkFaceLayer.call(this, 'getFaceColor');
         if (this.faceColor !== null) return this.faceColor;
         if (this.isLayerUniform()) return this.faceColor;
-        throw ('Layer not uniform.');
+        throw new Error('Layer not uniform.');
     };
     this.isFaceUniform = function isFaceUniform() { //checks if cbies are in rigth layer and in the right orientation
-        if (!this.isFaceLayer) throw ('this is not a face layer');
+        ValidationHelpers.checkFaceLayer.call(this, 'isFaceUniform');
         if (!this.isLayerUniform()) return false; //a face can't be unifor if the layer doesn't have all the right cubies.
         for (var i = 0; i < this.cubies.length; i++) {
             if (this.cubies[i].userData.orientation[axis][nearfar] !== this.faceColor) break; //e.g.[y2]
@@ -55,7 +56,7 @@ function CubeLayer(faceCubies, axis, sliceNumber, memArr) {
     this.getNonCornerPieces = function getNonCornerPieces() {
         // returns ordered nonCornerPieces, which are just edges for outer layers, and center pieces for inner layers.
         // note: does is? make sense for inner layers? - nearfar is only for ouer layers
-        if (this.cubiesPerAxis !== 3) throw ('getNonCornerPieces only works for 3x3x3 cubes!');
+        ValidationHelpers.check3x3Cube.call(this, 'getNonCornerPieces');
         var nonCornerPieces = [];
         this.cubies.forEach(function(cubelet, index) {
             if (index % 2 == 1) { // matches edgepiece of the layer
@@ -77,8 +78,8 @@ function CubeLayer(faceCubies, axis, sliceNumber, memArr) {
         return nonCornerPieces;
     };
     this.determineCenterColor = function determineCenterColor() {
-        if (!this.isFaceLayer) throw ('this is not a face layer');
-        if (this.cubiesPerAxis !== 3) throw ('determineCenterColor only works for 3x3x3 cubes!');
+        ValidationHelpers.checkFaceLayer.call(this, 'determineCenterColor');
+        ValidationHelpers.check3x3Cube.call(this, 'determineCenterColor');
         this.determineCenterPiece();
         var tmp_color_index;
         for (var c = 0; c < colors.length; c++) {
@@ -90,13 +91,13 @@ function CubeLayer(faceCubies, axis, sliceNumber, memArr) {
         this.centerColor = colors[tmp_color_index];
     };
     this.determineCenterPiece = function determineCenterPiece() {
-        if (!this.isFaceLayer) throw ('this is not a face layer');
-        if (this.cubiesPerAxis !== 3) throw ('determineCenterPiece only works for 3x3x3 cubes!');
+        ValidationHelpers.checkFaceLayer.call(this, 'determineCenterPiece');
+        ValidationHelpers.check3x3Cube.call(this, 'determineCenterPiece');
         this.centerPiece = this.cubies[4];
     };
     this.hasAlltheRightEdges = function hasAlltheRightEdges() {
-        if (!this.isFaceLayer) throw ('this is not a face layer');
-        if (this.cubiesPerAxis !== 3) throw ('hasAlltheRightEdges only works for 3x3x3 cubes!');
+        ValidationHelpers.checkFaceLayer.call(this, 'hasAlltheRightEdges');
+        ValidationHelpers.check3x3Cube.call(this, 'hasAlltheRightEdges');
         this.determineCenterColor();
         var edges = this.getNonCornerPieces();
         for (var i = 0; i < edges.length; i++) {
@@ -105,8 +106,8 @@ function CubeLayer(faceCubies, axis, sliceNumber, memArr) {
         return true;
     };
     this.areEdgesOrdered = function areEdgesOrdered() {
-        if (!this.isFaceLayer) throw ('this is not a face layer');
-        if (this.cubiesPerAxis !== 3) throw ('areEdgesOrdered only works for 3x3x3 cubes!');
+        ValidationHelpers.checkFaceLayer.call(this, 'areEdgesOrdered');
+        ValidationHelpers.check3x3Cube.call(this, 'areEdgesOrdered');
         if (!this.hasAlltheRightEdges()) return false; //presence
         var correct_order = this.getCorrectEgeOrder();
         this.determineCenterColor();
@@ -132,8 +133,8 @@ function CubeLayer(faceCubies, axis, sliceNumber, memArr) {
         return true;
     };
     this.areEdgesOriented = function areEdgesOriented() {
-        if (!this.isFaceLayer) throw ('this is not a face layer');
-        if (this.cubiesPerAxis !== 3) throw ('areEdgesOriented only works for 3x3x3 cubes!');
+        ValidationHelpers.checkFaceLayer.call(this, 'areEdgesOriented');
+        ValidationHelpers.check3x3Cube.call(this, 'areEdgesOriented');
         this.determineCenterColor();
         var edges = this.getNonCornerPieces();
         for (var i = 0; i < edges.length; i++) {
@@ -143,14 +144,14 @@ function CubeLayer(faceCubies, axis, sliceNumber, memArr) {
         return true;
     };
     this.areEdgesSolved = function areEdgesSolved(){
-        if (!this.isFaceLayer) throw ('this is not a face layer');
-        if (this.cubiesPerAxis !== 3) throw ('areEdgesOriented only works for 3x3x3 cubes!');
+        ValidationHelpers.checkFaceLayer.call(this, 'areEdgesSolved');
+        ValidationHelpers.check3x3Cube.call(this, 'areEdgesSolved');
         if (!this.areEdgesOrdered() || !this.areEdgesOriented()) return false;
         return true;
     };
     this.getCorrectEgeOrder = function getCorrectEgeOrder(){
-        if (!this.isFaceLayer) throw ('this is not a face layer');
-        if (this.cubiesPerAxis !== 3) throw ('getCorrectEgeOrder only works for 3x3x3 cubes!');
+        ValidationHelpers.checkFaceLayer.call(this, 'getCorrectEgeOrder');
+        ValidationHelpers.check3x3Cube.call(this, 'getCorrectEgeOrder');
         // note: cannot use axis of the face as centerpiece colors are not attached to axes,
         // but are only fixed relative to each other (in 3x3x3).
         this.determineCenterColor();

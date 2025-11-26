@@ -2,7 +2,7 @@
  * @author Miri Manzarshohi Dilovar
 */
 "use strict";
-/*global THREE CubeLayer AXIS colors_normal_order scene CubeletType*/
+/*global THREE CubeLayer AXIS colors_normal_order scene CubeletType CONFIG CubieFactory*/
 
 function Cube() {
     this.cubies = []; //declare an array-container for cubie objects
@@ -14,163 +14,30 @@ function Cube() {
         flag: false
     };
     this.busy = false;
-    this.rendersPerMove = 26;
+    this.rendersPerMove = CONFIG.DEFAULT_RENDERS_PER_MOVE;
     this.animationRequests = [];
     this.updateStep = 0;
     this.gameHasStarted = false;
     this.scrambler;
     this.history = [];
-    this.getCubieMesh = function getCubieMesh(x, y, z) { //console.log(x,y,z);
-        var color_right = color_codes.white,
-            color_left = color_codes.yellow,
-            color_top = color_codes.red,
-            color_bottom = color_codes.orange,
-            color_front = color_codes.blue,
-            color_back = color_codes.green;
-        var texture_right = textures.white,
-            texture_left = textures.yellow,
-            texture_top = textures.red,
-            texture_bottom = textures.orange,
-            texture_front = textures.blue,
-            texture_back = textures.green;
-        var has_color = {
-            green: true,
-            red: true,
-            blue: true,
-            yellow: true,
-            white: true,
-            orange: true
-        };
-        //set the invisible sides to black
-        if (x > 0) {
-            color_left = color_codes.black;
-            texture_left = null;
-            has_color.yellow = false;
-        }
-        if (x < this.cubiesPerAxis - 1) {
-            color_right = color_codes.black;
-            texture_right = null;
-            has_color.white = false;
-        }
-        if (y > 0) {
-            color_bottom = color_codes.black;
-            texture_bottom = null;
-            has_color.orange = false;
-        }
-        if (y < this.cubiesPerAxis - 1) {
-            color_top = color_codes.black;
-            texture_top = null;
-            has_color.red = false;
-        }
-        if (z > 0) {
-            color_back = color_codes.black;
-            texture_back = null;
-            has_color.green = false;
-        }
-        if (z < this.cubiesPerAxis - 1) {
-            color_front = color_codes.black;
-            texture_front = null;
-            has_color.blue = false;
-        }
+    this.cubieFactory = null; // Will be initialized in initCube
 
-        //create the cubies's geometry
-        var cubieGeometry = new THREE.BoxGeometry(cubieSize, cubieSize, cubieSize);
-        var cubieMaterial;
-        //create the cubies's material
-        if (this.cubiesPerAxis > 5) { // #TODO: this val can be changed so that larde cube can be rendered without texture
-            //load without texture if the cube is too big
-            cubieMaterial = new THREE.MeshFaceMaterial([
-                new THREE.MeshBasicMaterial({
-                    color: color_right
-                }), //right - white
-                new THREE.MeshBasicMaterial({
-                    color: color_left
-                }), //left - yellow
-                new THREE.MeshBasicMaterial({
-                    color: color_top
-                }), //top - red
-                new THREE.MeshBasicMaterial({
-                    color: color_bottom
-                }), //bottom - orange
-                new THREE.MeshBasicMaterial({
-                    color: color_front
-                }), //fromt - blue
-                new THREE.MeshBasicMaterial({
-                    color: color_back
-                })
-            ]); //back - green
-        }
-        else {
-            cubieMaterial = new THREE.MeshFaceMaterial([
-                new THREE.MeshPhongMaterial({
-                    color: color_right,
-                    map: texture_right
-                }), //right - white
-                new THREE.MeshPhongMaterial({
-                    color: color_left,
-                    map: texture_left
-                }), //left - yellow
-                new THREE.MeshPhongMaterial({
-                    color: color_top,
-                    map: texture_top
-                }), //top - red
-                new THREE.MeshPhongMaterial({
-                    color: color_bottom,
-                    map: texture_bottom
-                }), //bottom - orange
-                new THREE.MeshPhongMaterial({
-                    color: color_front,
-                    map: texture_front
-                }), //fromt - blue
-                new THREE.MeshPhongMaterial({
-                    color: color_back,
-                    map: texture_back
-                })
-            ]); //back - green
-        }
-        //create and return the cubie mesh
-        var cubieMesh = new THREE.Mesh(cubieGeometry, cubieMaterial); //new THREE.MeshNormalMaterial( { transparent: true, opacity: 0.5 });
-        cubieMesh.userData.has_color = has_color;
-        cubieMesh.userData.orientation = {
-            x: ['white', 'yellow'],
-            y: ['red', 'orange'],
-            z: ['blue', 'green']
-        };
-        //CubeletType
-        if (z === this.cubiesPerAxis - 1 && x === this.cubiesPerAxis - 1 && y === this.cubiesPerAxis - 1 ||
-            z === this.cubiesPerAxis - 1 && x === this.cubiesPerAxis - 1 && y === 0 ||
-            z === this.cubiesPerAxis - 1 && x === 0 && y === this.cubiesPerAxis - 1 ||
-            z === 0 && x === this.cubiesPerAxis - 1 && y === this.cubiesPerAxis - 1 ||
-            z === 0 && x === 0 && y === this.cubiesPerAxis - 1 ||
-            z === 0 && x === this.cubiesPerAxis - 1 && y === 0 ||
-            z === this.cubiesPerAxis - 1 && x === 0 && y === 0 ||
-            z === 0 && x === 0 && y === 0) {
-            cubieMesh.CubeletType = CubeletType.CORNER;
-            //cubieMesh.visible = false;
-        }
-        else if (z < this.cubiesPerAxis - 1 && z > 0 && y < this.cubiesPerAxis - 1 && y > 0 ||
-            z < this.cubiesPerAxis - 1 && z > 0 && x < this.cubiesPerAxis - 1 && x > 0 ||
-            x < this.cubiesPerAxis - 1 && x > 0 && y < this.cubiesPerAxis - 1 && y > 0) {
-            cubieMesh.CubeletType = CubeletType.MIDDLE;
-            //cubieMesh.visible = false;
-        }
-        else {
-            cubieMesh.CubeletType = CubeletType.EDGE;
-            //cubieMesh.visible = false;
-        }
-        //x - LR
-        //z - FB
-        //y - UD
-        return cubieMesh;
+    // Simplified getCubieMesh using CubieFactory
+    this.getCubieMesh = function getCubieMesh(x, y, z) {
+        return this.cubieFactory.create(x, y, z);
     };
     this.initCube = function initCube(size, onIsSolved, onFirstMove) {
-        this.cubiesPerAxis = size * 1 || 3;
+        this.cubiesPerAxis = size * 1 || CONFIG.DEFAULT_CUBE_SIZE;
         this.cubiesPerPlane = Math.pow(this.cubiesPerAxis, 2);
         this.onIsSolved = onIsSolved;
         this.onFirstMove = onFirstMove;
+
+        // Initialize CubieFactory for this cube size
+        this.cubieFactory = new CubieFactory(this.cubiesPerAxis, cubieSize);
+
         // set max and min zoom (depends on the cube size and degree)
-        controls.minDistance = 2.5 * this.cubiesPerAxis * cubieSize;
-        controls.maxDistance = camera.far - 2.5 * this.cubiesPerAxis * cubieSize;
+        controls.minDistance = CONFIG.CAMERA_MIN_DISTANCE_FACTOR * this.cubiesPerAxis * cubieSize;
+        controls.maxDistance = camera.far - CONFIG.CAMERA_MAX_DISTANCE_OFFSET_FACTOR * this.cubiesPerAxis * cubieSize;
         //create the cube
         for (var z = 0; z < this.cubiesPerAxis; z++) {
             for (var y = 0; y < this.cubiesPerAxis; y++) {
@@ -205,11 +72,11 @@ function Cube() {
         }
     };
     this.scramble = function scramble(onComplete) {
-        var randomMoveCount = 5 * this.cubiesPerAxis;
+        var randomMoveCount = CONFIG.SCRAMBLE_MULTIPLIER * this.cubiesPerAxis;
         // var randomMoveCount = 0;
         var _this = this;
         var normal_speed = _this.rendersPerMove;
-        _this.rendersPerMove = 10; // rotate fast during scrambling
+        _this.rendersPerMove = CONFIG.FAST_RENDERS_PER_MOVE; // rotate fast during scrambling
 
         function recSrcamble(randomMoveCount) {
             var random_direction = Math.round(Math.random());
@@ -249,10 +116,11 @@ function Cube() {
             flag: false
         };
         this.busy = false;
-        this.rendersPerMove = 26;
+        this.rendersPerMove = CONFIG.DEFAULT_RENDERS_PER_MOVE;
         this.animationRequests = [];
         this.updateStep = 0;
         this.gameHasStarted = false;
+        this.cubieFactory = null;
     };
     this.go360 = function go360() {
         for (var c in this.cubies) {
@@ -303,63 +171,50 @@ function Cube() {
             this.cubies[request.layerObj.memArr[newPos]] = request.layerObj.cubies[index];
         }, this);
     };
+    // Rotation transformation matrices define how orientations change
+    // Each entry maps: [axis][direction] -> [[from_axis, from_idx], ...]
+    this.ORIENTATION_TRANSFORMS = {
+        x: {
+            0: [[AXIS.Y, 0], [AXIS.Z, 1], [AXIS.Y, 1], [AXIS.Z, 0]], // CW around X
+            1: [[AXIS.Y, 0], [AXIS.Z, 0], [AXIS.Y, 1], [AXIS.Z, 1]]  // CCW around X
+        },
+        y: {
+            0: [[AXIS.Z, 0], [AXIS.X, 1], [AXIS.Z, 1], [AXIS.X, 0]], // CW around Y
+            1: [[AXIS.Z, 0], [AXIS.X, 0], [AXIS.Z, 1], [AXIS.X, 1]]  // CCW around Y
+        },
+        z: {
+            0: [[AXIS.Y, 0], [AXIS.X, 0], [AXIS.Y, 1], [AXIS.X, 1]], // CW around Z
+            1: [[AXIS.Y, 0], [AXIS.X, 1], [AXIS.Y, 1], [AXIS.X, 0]]  // CCW around Z
+        }
+    };
+
     this.updateCubiesOrientation = function updateCubiesOrientation(request) {
-        // #TODO: this could be simplified
-        var faceArr = request.layerObj.cubies,
-            axis = request.layerObj.axis,
-            direction = request.direction;
+        var faceArr = request.layerObj.cubies;
+        var axis = request.layerObj.axis;
+        var direction = request.direction;
+        var transform = this.ORIENTATION_TRANSFORMS[axis][direction];
+
         for (var k = 0; k < faceArr.length; k++) {
-            if (faceArr[k].userData.orientation) { // the middle placeholder objects don't have this variable.
-                if (axis == AXIS.X) {
-                    if (direction == 0) {
-                        var temp1 = faceArr[k].userData.orientation[AXIS.Y][0];
-                        faceArr[k].userData.orientation[AXIS.Y][0] = faceArr[k].userData.orientation[AXIS.Z][1];
-                        faceArr[k].userData.orientation[AXIS.Z][1] = faceArr[k].userData.orientation[AXIS.Y][1];
-                        faceArr[k].userData.orientation[AXIS.Y][1] = faceArr[k].userData.orientation[AXIS.Z][0];
-                        faceArr[k].userData.orientation[AXIS.Z][0] = temp1;
-                    }
-                    else {
-                        var temp1 = faceArr[k].userData.orientation[AXIS.Y][0];
-                        faceArr[k].userData.orientation[AXIS.Y][0] = faceArr[k].userData.orientation[AXIS.Z][0];
-                        faceArr[k].userData.orientation[AXIS.Z][0] = faceArr[k].userData.orientation[AXIS.Y][1];
-                        faceArr[k].userData.orientation[AXIS.Y][1] = faceArr[k].userData.orientation[AXIS.Z][1];
-                        faceArr[k].userData.orientation[AXIS.Z][1] = temp1;
-                    }
-                }
-                if (axis == AXIS.Y) {
-                    if (direction == 0) {
-                        var temp2 = faceArr[k].userData.orientation[AXIS.Z][0];
-                        faceArr[k].userData.orientation[AXIS.Z][0] = faceArr[k].userData.orientation[AXIS.X][1];
-                        faceArr[k].userData.orientation[AXIS.X][1] = faceArr[k].userData.orientation[AXIS.Z][1];
-                        faceArr[k].userData.orientation[AXIS.Z][1] = faceArr[k].userData.orientation[AXIS.X][0];
-                        faceArr[k].userData.orientation[AXIS.X][0] = temp2;
-                    }
-                    else {
-                        var temp2 = faceArr[k].userData.orientation[AXIS.Z][0];
-                        faceArr[k].userData.orientation[AXIS.Z][0] = faceArr[k].userData.orientation[AXIS.X][0];
-                        faceArr[k].userData.orientation[AXIS.X][0] = faceArr[k].userData.orientation[AXIS.Z][1];
-                        faceArr[k].userData.orientation[AXIS.Z][1] = faceArr[k].userData.orientation[AXIS.X][1];
-                        faceArr[k].userData.orientation[AXIS.X][1] = temp2;
-                    }
-                }
-                if (axis == AXIS.Z) {
-                    if (direction == 0) {
-                        var temp3 = faceArr[k].userData.orientation[AXIS.Y][0];
-                        faceArr[k].userData.orientation[AXIS.Y][0] = faceArr[k].userData.orientation[AXIS.X][0];
-                        faceArr[k].userData.orientation[AXIS.X][0] = faceArr[k].userData.orientation[AXIS.Y][1];
-                        faceArr[k].userData.orientation[AXIS.Y][1] = faceArr[k].userData.orientation[AXIS.X][1];
-                        faceArr[k].userData.orientation[AXIS.X][1] = temp3;
-                    }
-                    else {
-                        var temp3 = faceArr[k].userData.orientation[AXIS.Y][0];
-                        faceArr[k].userData.orientation[AXIS.Y][0] = faceArr[k].userData.orientation[AXIS.X][1];
-                        faceArr[k].userData.orientation[AXIS.X][1] = faceArr[k].userData.orientation[AXIS.Y][1];
-                        faceArr[k].userData.orientation[AXIS.Y][1] = faceArr[k].userData.orientation[AXIS.X][0];
-                        faceArr[k].userData.orientation[AXIS.X][0] = temp3;
-                    }
-                    /*x1 - y1 / y1 - x2 / x2 - y2 / y2 - x1*/
-                }
+            if (!faceArr[k].userData.orientation) continue; // Skip placeholder objects
+
+            var orientation = faceArr[k].userData.orientation;
+
+            // Save the first value
+            var temp = orientation[transform[0][0]][transform[0][1]];
+
+            // Perform cyclic rotation
+            for (var i = 0; i < 3; i++) {
+                var fromAxis = transform[i + 1][0];
+                var fromIdx = transform[i + 1][1];
+                var toAxis = transform[i][0];
+                var toIdx = transform[i][1];
+                orientation[toAxis][toIdx] = orientation[fromAxis][fromIdx];
             }
+
+            // Complete the cycle
+            var lastAxis = transform[3][0];
+            var lastIdx = transform[3][1];
+            orientation[lastAxis][lastIdx] = temp;
         }
     };
     this.animateRequest = function animateRequest(request) {
