@@ -5,6 +5,7 @@
 /*
 global THREE requestAnimationFrame timer loadGame onCanvasTouchEnd
 onCanvasTouchMove onCanvasMouseMove onCanvasMouseDown onCanvasMouseUp onCanvasTouchStart
+CONFIG ColorSystem
 */
 //global scene variables
 var renderer, camera, scene, flashlight, controls, canvas_div, Detector;
@@ -13,27 +14,15 @@ var AXIS = {
     Y: "y",
     Z: "z"
 };
-var color_codes = {
-    green: '#009E60',
-    red: '#8A0413',
-    blue: '#0051BA',
-    yellow: '#FFD500',
-    white: '#FFFFFF',
-    orange: '#F84704',
-    black: '#000000'
-};
-var textures = {
-    white: THREE.ImageUtils.loadTexture("../images/colors_512/white.png"),
-    yellow: THREE.ImageUtils.loadTexture("../images/colors_512/yellow.png"),
-    red: THREE.ImageUtils.loadTexture("../images/colors_512/red.png"),
-    orange: THREE.ImageUtils.loadTexture("../images/colors_512/orange.png"),
-    blue: THREE.ImageUtils.loadTexture("../images/colors_512/blue.png"),
-    green: THREE.ImageUtils.loadTexture("../images/colors_512/green.png")
-};
-var colors = ["green", "red", "blue", "yellow", "white", "orange"];
-var colors_normal_order = ["white" /*0:x0*/, "yellow"/*1:x1*/, "red"/*2:y0*/, "orange"/*3:y1*/, "blue"/*4:z0*/, "green"/*5:z1*/]; // #TODO: replace var colors with this?
-//set cubicle size
-var cubieSize = 200;
+
+// Use ColorSystem for all color data
+var color_codes = ColorSystem.getColorCodes();
+var textures = ColorSystem.getTextures();
+var colors = ColorSystem.getColorNames();
+var colors_normal_order = ColorSystem.getOrderedColorNames();
+
+//set cubicle size from CONFIG
+var cubieSize = CONFIG.CUBIE_SIZE;
 //..and the Cube object
 var theCube;
 
@@ -66,28 +55,28 @@ function setupScene() {
     }
     //set the starting width and heigh of the scene
     var WIDTH = window.innerWidth,
-        HEIGHT = window.innerHeight * .80;
-    //set starting camera attributes
-    var VIEW_ANGLE = 45,
+        HEIGHT = window.innerHeight * CONFIG.CANVAS_HEIGHT_FACTOR;
+    //set starting camera attributes from CONFIG
+    var VIEW_ANGLE = CONFIG.CAMERA_VIEW_ANGLE,
         ASPECT = WIDTH / HEIGHT,
-        NEAR = 0.1,
-        FAR = 20000;
+        NEAR = CONFIG.CAMERA_NEAR,
+        FAR = CONFIG.CAMERA_FAR;
 
     camera = new THREE.PerspectiveCamera(VIEW_ANGLE, ASPECT, NEAR, FAR);
     scene = new THREE.Scene();
     //set the camera starting position
-    camera.position.copy({ x: 1000, y: 1000, z: 1000 });
+    camera.position.copy(CONFIG.CAMERA_START_POSITION);
     // and the camera to the scene
     scene.add(camera);
     //create a flashlight
-    flashlight = new THREE.SpotLight(0xffffff, 1.5);
+    flashlight = new THREE.SpotLight(CONFIG.SPOTLIGHT_COLOR, CONFIG.SPOTLIGHT_INTENSITY);
     //add the flashlight to the camera
     camera.add(flashlight);
     flashlight.position.set(0, 0, 1);
     flashlight.target = camera;
     //start the WebGLRenderer
     renderer.setSize(WIDTH, HEIGHT);
-    renderer.setClearColor(0xf0f0f0);
+    renderer.setClearColor(CONFIG.SCENE_BG_COLOR);
     // render once just for the bg color
     renderer.render(scene, camera);
     //attach the renderer canvas to the DOM body
@@ -97,7 +86,7 @@ function setupScene() {
     //controls = new THREE.OrbitControls( camera, renderer.domElement ); // OrbitControls has a natural 'up', TrackballControls doesn't.
     controls = new THREE.TrackballControls(camera, renderer.domElement);
     controls.noPan = true;
-    controls.rotateSpeed = 5;
+    controls.rotateSpeed = CONFIG.TRACKBALL_ROTATE_SPEED;
     //add window resize listener to redraw everything in case of windaw size change
     window.addEventListener('resize', onWindowResize, false);
     renderer.domElement.addEventListener('mousemove', onCanvasMouseMove, false);
@@ -112,8 +101,8 @@ function setupScene() {
 
 function onWindowResize(e) {
     //update camera and renderer in case of window size change
-    renderer.setSize(window.innerWidth, window.innerHeight * .80);
-    camera.aspect = window.innerWidth / (window.innerHeight * .80);
+    renderer.setSize(window.innerWidth, window.innerHeight * CONFIG.CANVAS_HEIGHT_FACTOR);
+    camera.aspect = window.innerWidth / (window.innerHeight * CONFIG.CANVAS_HEIGHT_FACTOR);
     camera.updateProjectionMatrix();
 }
 
